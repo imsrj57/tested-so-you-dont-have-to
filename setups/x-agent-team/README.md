@@ -2,7 +2,9 @@
 
 The setup that runs [@_i_m_srj](https://x.com/_i_m_srj). Five Claude Code subagents plus one skill. Each agent is a single markdown file. Nothing posts without a human approving the exact text.
 
-Full walkthrough with what went wrong on day 1: [blog guide](https://aiwithaakansha.blogspot.com) <!-- replace with the post URL once it's live -->
+Full walkthrough with what went wrong on day 1: [blog guide](https://aiwithaakansha.blogspot.com/2026/11/build-5-agent-x-content-team-in-claude.html)
+
+![cover](cover.png)
 
 ## The team
 
