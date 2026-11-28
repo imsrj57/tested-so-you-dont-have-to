@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1350" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1350px; overflow: hidden; background: #0e0e10; }
+      #root { position: relative; width: 1080px; height: 1350px; background: #0e0e10; color: #fff;
+              font-family: "Inter", "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+      #world { position: absolute; inset: 0; }
+      /* moving background */
+      #grid { position: absolute; left: -120px; top: -120px; width: 1320px; height: 1590px;
+              background-image: linear-gradient(#1b1b1f 2px, transparent 2px), linear-gradient(90deg, #1b1b1f 2px, transparent 2px);
+              background-size: 60px 60px; opacity: .55; }
+      .blob { position: absolute; width: 700px; height: 700px; border-radius: 50%; filter: blur(120px); opacity: .22; }
+      #b1 { background: #FFD400; left: -260px; top: -200px; }
+      #b2 { background: #ff8a00; right: -300px; bottom: -260px; }
+      #flash { position: absolute; inset: 0; background: #ff2d3a; opacity: 0; mix-blend-mode: screen; }
+      #wipe { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; background: #FFD400; transform: translateX(-100%); z-index: 50; }
+      .scene { position: absolute; inset: 0; opacity: 0; }
+      .w { display: inline-block; font-weight: 900; letter-spacing: -0.035em; }
+      .hl { background: #FFD400; color: #0e0e10; padding: 0 16px; border-radius: 12px; }
+
+      /* S1 hook */
+      #s1 .line { position: absolute; left: 70px; font-size: 104px; line-height: 1; }
+      #phone { position: absolute; left: 150px; top: 640px; width: 780px; height: 560px; border-radius: 40px; background: #19191c;
+               border: 3px solid #2d2d33; overflow: hidden; }
+      #phone .top { height: 70px; border-bottom: 2px solid #2a2a2f; display: flex; align-items: center; padding-left: 30px; gap: 12px; }
+      #phone .top i { width: 18px; height: 18px; border-radius: 50%; background: #3a3a40; display: block; }
+      .b { position: absolute; height: 50px; border-radius: 25px; }
+      .me { right: 34px; background: #FFD400; opacity: .85; }
+      .ai { left: 34px; background: #33333a; }
+      #batt { position: absolute; right: 30px; top: 18px; width: 120px; height: 36px; border: 4px solid #55555c; border-radius: 10px; padding: 4px; }
+      #battfill { width: 100%; height: 100%; background: #22c55e; border-radius: 4px; transform-origin: left; }
+      #toast { position: absolute; left: 170px; top: 820px; width: 740px; padding: 36px 0; text-align: center; background: #ff2d3a;
+               font-size: 58px; font-weight: 900; border-radius: 28px; box-shadow: 0 30px 80px rgba(255,45,58,.5); opacity: 0; }
+
+      /* S2 title */
+      #s2 .meet { position: absolute; left: 0; width: 100%; top: 380px; text-align: center; font-size: 60px; font-weight: 700; color: #b5b5bb; }
+      #s2 .name { position: absolute; left: 0; width: 100%; top: 470px; text-align: center; font-size: 150px; line-height: 1; }
+      #s2 .name span { display: inline-block; font-weight: 900; letter-spacing: -0.04em; }
+      #s2 .name .y { color: #FFD400; }
+      #piece { position: absolute; left: 440px; top: 820px; width: 200px; height: 200px; }
+      #s2 .tag { position: absolute; left: 0; width: 100%; top: 1080px; text-align: center; font-size: 48px; font-weight: 700; }
+      #s2 .tag b { color: #FFD400; }
+
+      /* S3 browser demo */
+      #browser { position: absolute; left: 60px; top: 170px; width: 960px; height: 900px; background: #18181b; border-radius: 34px;
+                 border: 3px solid #2d2d33; overflow: hidden; box-shadow: 0 40px 120px rgba(0,0,0,.7); }
+      #browser .bar { height: 86px; background: #202024; display: flex; align-items: center; gap: 14px; padding: 0 28px; }
+      #browser .bar i { width: 20px; height: 20px; border-radius: 50%; display: block; }
+      #url { margin-left: 24px; flex: 1; height: 50px; border-radius: 25px; background: #2a2a2f; color: #c9c9ce; font-size: 28px;
+             display: flex; align-items: center; padding-left: 26px; }
+      #widget { position: absolute; left: 40px; right: 40px; top: 116px; height: 210px; background: #0e0e10; border: 3px solid #FFD400;
+                border-radius: 24px; padding: 26px 30px; }
+      #widget .k { font-size: 26px; color: #a5a5ab; font-weight: 700; }
+      #tok { font-size: 64px; font-weight: 900; font-variant-numeric: tabular-nums; }
+      #tok small { font-size: 30px; color: #8a8a90; font-weight: 700; }
+      .mini { position: absolute; right: 30px; width: 330px; }
+      .mini .k { font-size: 22px; }
+      .mt { height: 18px; background: #2a2a2f; border-radius: 9px; margin-top: 8px; overflow: hidden; }
+      .mf { height: 100%; width: 100%; background: #FFD400; transform-origin: left; transform: scaleX(0); border-radius: 9px; }
+      #ctxtrack { position: absolute; left: 30px; right: 400px; bottom: 26px; height: 22px; background: #2a2a2f; border-radius: 11px; overflow: hidden; }
+      #ctx { width: 100%; height: 100%; background: linear-gradient(90deg,#22c55e,#FFD400,#ff8a00); transform-origin: left; transform: scaleX(0); }
+      .cb { position: absolute; height: 58px; border-radius: 29px; }
+      .call { position: absolute; padding: 16px 26px; background: #FFD400; color: #0e0e10; font-size: 30px; font-weight: 900; border-radius: 16px; opacity: 0; z-index: 5; }
+      .call:after { content: ""; position: absolute; width: 0; height: 0; border: 16px solid transparent; }
+      #c1 { left: 60px; top: 1100px; } #c1:after { border-bottom-color: #FFD400; left: 40px; top: -30px; }
+      #c2 { left: 320px; top: 1100px; } #c2:after { border-bottom-color: #FFD400; left: 40px; top: -30px; }
+      #c3 { right: 50px; top: 1100px; } #c3:after { border-bottom-color: #FFD400; right: 40px; top: -30px; }
+
+      /* S4 speed setup */
+      #s4 h2 { position: absolute; left: 70px; top: 120px; font-size: 96px; }
+      .card { position: absolute; left: 90px; width: 900px; height: 190px; background: #19191c; border: 3px solid #2d2d33; border-radius: 30px;
+              display: flex; align-items: center; gap: 34px; padding: 0 40px; }
+      .n { flex: 0 0 96px; height: 96px; border-radius: 50%; background: #FFD400; color: #0e0e10; font-size: 52px; font-weight: 900;
+           display: flex; align-items: center; justify-content: center; }
+      .card p { font-size: 42px; font-weight: 800; line-height: 1.15; }
+      .card code { font-family: "JetBrains Mono", Menlo, monospace; color: #FFD400; font-size: 36px; }
+      .sw { margin-left: auto; width: 130px; height: 72px; border-radius: 36px; background: #3a3a40; position: relative; flex: 0 0 130px; }
+      .knob { position: absolute; left: 8px; top: 8px; width: 56px; height: 56px; border-radius: 50%; background: #fff; }
+      .btn { margin-left: auto; padding: 18px 26px; border-radius: 16px; border: 3px solid #FFD400; color: #FFD400; font-size: 30px; font-weight: 800; flex: 0 0 auto; }
+      .keys { margin-left: auto; display: flex; gap: 10px; }
+      .key { width: 74px; height: 74px; border-radius: 14px; background: #2d2d33; border-bottom: 8px solid #141416; font-size: 34px; font-weight: 900;
+             display: flex; align-items: center; justify-content: center; }
+      #cursor { position: absolute; width: 56px; height: 56px; z-index: 20; opacity: 0; }
+
+      /* S5 CTA */
+      #s5 .chips { position: absolute; left: 0; width: 100%; top: 260px; display: flex; justify-content: center; gap: 24px; }
+      .chip { padding: 20px 34px; border-radius: 999px; border: 3px solid #FFD400; color: #FFD400; font-size: 44px; font-weight: 800; }
+      #s5 .big1 { position: absolute; left: 0; width: 100%; top: 480px; text-align: center; font-size: 120px; line-height: 1.02; }
+      #pill { position: absolute; left: 110px; width: 860px; top: 820px; padding: 46px 0; text-align: center; background: #FFD400; color: #0e0e10;
+              border-radius: 36px; font-size: 72px; font-weight: 900; letter-spacing: -0.02em; }
+      #finger { position: absolute; left: 490px; top: 1040px; font-size: 110px; }
+      #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: #FFD400; z-index: 60; transform-origin: left; }
+      #handle { position: absolute; right: 50px; bottom: 36px; font-size: 28px; font-weight: 800; color: #5d5d63; z-index: 60; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1350">
+      <div id="world">
+        <div id="grid"></div>
+        <div class="blob" id="b1"></div><div class="blob" id="b2"></div>
+
+        <!-- S1: hook -->
+        <div class="scene" id="s1">
+          <div class="line" style="top:120px"><span class="w a">claude</span> <span class="w a">never</span> <span class="w a">warns</span></div>
+          <div class="line" style="top:240px"><span class="w a">you</span> <span class="w a">before</span> <span class="w a">you</span></div>
+          <div class="line" style="top:370px"><span class="w a hl">hit the limit</span></div>
+          <div id="phone">
+            <div class="top"><i></i><i></i><i></i><div id="batt"><div id="battfill"></div></div></div>
+            <div class="b me" style="top:100px;width:360px"></div>
+            <div class="b ai" style="top:170px;width:560px"></div>
+            <div class="b ai" style="top:235px;width:470px"></div>
+            <div class="b me" style="top:315px;width:300px"></div>
+            <div class="b ai" style="top:385px;width:600px"></div>
+            <div class="b ai" style="top:450px;width:420px"></div>
+          </div>
+          <div id="toast">usage limit reached</div>
+        </div>
+
+        <!-- S2: name -->
+        <div class="scene" id="s2">
+          <div class="meet">so i found this</div>
+          <div class="name"><span>C</span><span>l</span><span>a</span><span>u</span><span>d</span><span>e</span><br><span class="y">C</span><span class="y">o</span><span class="y">u</span><span class="y">n</span><span class="y">t</span><span class="y">e</span><span class="y">r</span></div>
+          <svg id="piece" viewBox="0 0 100 100"><path fill="#FFD400" d="M20 30h18a8 8 0 1 1 16 0h18v18a8 8 0 1 1 0 16v18H54a8 8 0 1 0-16 0H20V64a8 8 0 1 0 0-16z"/></svg>
+          <div class="tag">a <b>free</b> chrome extension</div>
+        </div>
+
+        <!-- S3: demo -->
+        <div class="scene" id="s3">
+          <div id="browser">
+            <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><div id="url">claude.ai</div></div>
+            <div id="widget">
+              <div class="k">tokens in this chat</div>
+              <div id="tok">0 <small>/ 200k</small></div>
+              <div class="mini" style="top:26px"><div class="k">5-hour usage</div><div class="mt"><div class="mf" id="m5"></div></div></div>
+              <div class="mini" style="top:100px"><div class="k">weekly usage</div><div class="mt"><div class="mf" id="m7"></div></div></div>
+              <div id="ctxtrack"><div id="ctx"></div></div>
+            </div>
+            <div class="cb me" style="top:370px;width:420px"></div>
+            <div class="cb ai" style="top:450px;width:640px"></div>
+            <div class="cb ai" style="top:520px;width:560px"></div>
+            <div class="cb me" style="top:610px;width:380px"></div>
+            <div class="cb ai" style="top:690px;width:660px"></div>
+            <div class="cb ai" style="top:760px;width:500px"></div>
+          </div>
+          <div class="call" id="c1">live tokens</div>
+          <div class="call" id="c2">how full the chat is</div>
+          <div class="call" id="c3">limits + reset</div>
+        </div>
+
+        <!-- S4: setup speed-run -->
+        <div class="scene" id="s4">
+          <h2 class="w">setup in <span class="hl">2 min</span></h2>
+          <div class="card" id="k1" style="top:330px"><div class="n">1</div><p>grab the zip from its github</p></div>
+          <div class="card" id="k2" style="top:550px"><div class="n">2</div><p><code>chrome://extensions</code><br>developer mode</p><div class="sw" id="sw"><div class="knob" id="knob"></div></div></div>
+          <div class="card" id="k3" style="top:770px"><div class="n">3</div><p>load the folder</p><div class="btn" id="lu">Load unpacked</div></div>
+          <div class="card" id="k4" style="top:990px"><div class="n">4</div><p>refresh claude.ai</p><div class="keys"><div class="key" id="kk1">⌘</div><div class="key" id="kk2">⇧</div><div class="key" id="kk3">R</div></div></div>
+          <svg id="cursor" viewBox="0 0 24 24"><path fill="#fff" stroke="#0e0e10" stroke-width="1.5" d="M4 2l15 11-7 1 4 8-3 1-4-8-5 5z"/></svg>
+        </div>
+
+        <!-- S5: CTA -->
+        <div class="scene" id="s5">
+          <div class="chips"><div class="chip" id="ch1">free</div><div class="chip" id="ch2">open source</div><div class="chip" id="ch3">stays local</div></div>
+          <div class="big1"><span class="w">never get</span><br><span class="w">cut off <span class="hl">again</span></span></div>
+          <div id="pill">setup link in comments</div>
+          <div id="finger">👇</div>
+        </div>
+        <div id="flash"></div>
+      </div>
+      <div id="wipe"></div>
+      <div id="handle">@_i_m_srj</div>
+      <div id="bar"></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const D = 15;
+      // ambient motion for the whole film
+      tl.to("#grid", { x: 60, y: 60, duration: D, ease: "none" }, 0);
+      tl.to("#b1", { x: 300, y: 260, duration: D, ease: "sine.inOut" }, 0);
+      tl.to("#b2", { x: -260, y: -300, duration: D, ease: "sine.inOut" }, 0);
+      tl.fromTo("#bar", { scaleX: 0 }, { scaleX: 1, duration: D, ease: "none" }, 0);
+
+      const on = (s, a, b) => { tl.set(s, { opacity: 1 }, a); tl.set(s, { opacity: 0 }, b); };
+      const wipe = (at) => { tl.fromTo("#wipe", { x: "-100%" }, { x: "0%", duration: 0.18, ease: "power3.in" }, at - 0.18);
+                             tl.to("#wipe", { x: "100%", duration: 0.2, ease: "power3.out" }, at); };
+
+      // S1 0 - 3.3: words slam, chat streams, battery drains, toast + shake + red flash
+      on("#s1", 0, 3.3);
+      tl.from("#s1 .a", { opacity: 0, scale: 2.4, rotation: () => 0, y: -40, duration: 0.22, stagger: 0.12, ease: "back.out(2)" }, 0.05);
+      tl.from("#phone", { y: 500, rotation: -6, duration: 0.5, ease: "power3.out" }, 0.4);
+      tl.from("#phone .b", { opacity: 0, x: (i) => (i % 3 === 0 ? 120 : -120), duration: 0.18, stagger: 0.16, ease: "power2.out" }, 0.75);
+      tl.to("#battfill", { scaleX: 0.04, backgroundColor: "#ff2d3a", duration: 1.4, ease: "power1.in" }, 0.8);
+      tl.fromTo("#toast", { opacity: 0, scale: 3, rotation: -8 }, { opacity: 1, scale: 1, rotation: -3, duration: 0.25, ease: "power4.in" }, 2.2);
+      tl.fromTo("#flash", { opacity: 0.55 }, { opacity: 0, duration: 0.4 }, 2.45);
+      tl.to("#world", { x: 16, y: -10, duration: 0.04, yoyo: true, repeat: 7, ease: "none" }, 2.45);
+      tl.to("#phone", { filter: "grayscale(1) brightness(.6)", duration: 0.3 }, 2.45);
+      wipe(3.3);
+
+      // S2 3.3 - 5.6: letters bounce in, puzzle piece spins
+      on("#s2", 3.3, 5.6);
+      tl.from("#s2 .meet", { opacity: 0, y: 30, duration: 0.3 }, 3.35);
+      tl.from("#s2 .name span", { opacity: 0, y: 140, rotation: (i) => (i % 2 ? 18 : -18), duration: 0.4, stagger: 0.04, ease: "back.out(2.2)" }, 3.45);
+      tl.from("#piece", { scale: 0, rotation: -300, duration: 0.7, ease: "back.out(1.8)" }, 4.0);
+      tl.to("#piece", { y: -16, duration: 0.35, yoyo: true, repeat: 2, ease: "sine.inOut" }, 4.7);
+      tl.from("#s2 .tag", { opacity: 0, y: 40, duration: 0.3 }, 4.4);
+      tl.to("#s2 .name", { scale: 1.6, opacity: 0, duration: 0.3, ease: "power2.in" }, 5.3);
+
+      // S3 5.6 - 10.0: browser flies in with tilt, counter ticks up live
+      on("#s3", 5.6, 10.0);
+      tl.from("#browser", { y: 900, rotationX: 40, rotation: 4, transformPerspective: 1200, duration: 0.6, ease: "power3.out" }, 5.6);
+      tl.from("#widget", { scale: 0.6, opacity: 0, duration: 0.35, ease: "back.out(2)" }, 6.1);
+      tl.from("#s3 .cb", { opacity: 0, y: 30, duration: 0.2, stagger: 0.35, ease: "power2.out" }, 6.3);
+      const tk = { v: 0 };
+      tl.to(tk, { v: 48210, duration: 2.6, ease: "power1.inOut",
+                  onUpdate: () => { document.getElementById("tok").firstChild.nodeValue = Math.round(tk.v).toLocaleString("en-US") + " "; } }, 6.4);
+      tl.to("#ctx", { scaleX: 0.42, duration: 2.6, ease: "power1.inOut" }, 6.4);
+      tl.to("#m5", { scaleX: 0.55, duration: 1.8, ease: "power2.out" }, 6.8);
+      tl.to("#m7", { scaleX: 0.3, duration: 1.8, ease: "power2.out" }, 7.0);
+      tl.fromTo("#c1", { opacity: 0, y: 40, scale: 0.6 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2.5)" }, 7.3);
+      tl.fromTo("#c2", { opacity: 0, y: 40, scale: 0.6 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2.5)" }, 7.8);
+      tl.fromTo("#c3", { opacity: 0, y: 40, scale: 0.6 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2.5)" }, 8.3);
+      tl.to("#browser", { scale: 1.04, duration: 1.2, ease: "sine.inOut" }, 8.6);
+      wipe(10.0);
+
+      // S4 10.0 - 13.0: cards flip in, cursor flips the switch, clicks the button, keys press
+      on("#s4", 10.0, 13.0);
+      tl.from("#s4 h2", { opacity: 0, x: -200, duration: 0.3, ease: "power3.out" }, 10.0);
+      tl.from(".card", { rotationX: -90, transformPerspective: 900, transformOrigin: "50% 0%", opacity: 0, duration: 0.35, stagger: 0.3, ease: "back.out(1.6)" }, 10.15);
+      tl.set("#cursor", { opacity: 1, x: 500, y: 800 }, 10.6);
+      tl.to("#cursor", { x: 900, y: 600, duration: 0.35, ease: "power2.inOut" }, 10.6);
+      tl.to("#knob", { x: 58, duration: 0.18, ease: "power2.out" }, 11.0);
+      tl.to("#sw", { backgroundColor: "#22c55e", duration: 0.18 }, 11.0);
+      tl.to("#cursor", { x: 830, y: 830, duration: 0.35, ease: "power2.inOut" }, 11.25);
+      tl.to("#lu", { scale: 0.9, backgroundColor: "#FFD400", color: "#0e0e10", duration: 0.1, yoyo: true, repeat: 1 }, 11.62);
+      tl.to("#cursor", { opacity: 0, duration: 0.15 }, 11.9);
+      ["#kk1", "#kk2", "#kk3"].forEach((k, i) => tl.to(k, { y: 8, borderBottomWidth: 0, backgroundColor: "#FFD400", color: "#0e0e10", duration: 0.08, yoyo: true, repeat: 1 }, 12.1 + i * 0.12));
+      tl.to("#s4", { scale: 0.85, opacity: 0, duration: 0.25, ease: "power2.in" }, 12.75);
+
+      // S5 13.0 - 15: chips burst, headline, CTA pill, bouncing finger
+      tl.set("#s5", { opacity: 1 }, 13.0);
+      tl.from(".chip", { scale: 0, rotation: (i) => [-20, 10, 25][i], duration: 0.3, stagger: 0.08, ease: "back.out(3)" }, 13.0);
+      tl.from("#s5 .big1 .w", { opacity: 0, y: 80, scale: 1.4, duration: 0.3, stagger: 0.12, ease: "back.out(2)" }, 13.15);
+      tl.from("#pill", { scale: 0.4, opacity: 0, duration: 0.35, ease: "back.out(2.6)" }, 13.5);
+      tl.from("#finger", { opacity: 0, y: -40, duration: 0.2 }, 13.8);
+      tl.to("#finger", { y: 40, duration: 0.25, yoyo: true, repeat: 3, ease: "sine.inOut" }, 14.0);
+      tl.to("#pill", { scale: 1.05, duration: 0.25, yoyo: true, repeat: 1, ease: "sine.inOut" }, 14.1);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
